@@ -90,6 +90,8 @@ A hit in `package.json` = installed by the manager (normal). A hit in **`cordis.
 
 In the screenshot: the bottom line is the **stats row under the composer** — `◎ ¥5.294 · ¥0.9230` is this plugin, sitting in the same row as the built-in `15 轮 388 步 · 228 tok/s` (session stats) and `147M tok · 缓存命中 99%` (token usage) pills, with the context meter at the far right. Above it is the **expanded panel**.
 
+**The open panel stays where it opened.** Scrolling the conversation — or a streaming reply pushing content up — no longer drags it along, and it flips below the chip when the room above runs out.
+
 Clicking a **Turn N** heading jumps the conversation to that turn: it read-only drives the built-in turn rail on the right, so a turn that is not loaded yet gets paged in by the app itself before landing. When it cannot locate the turn, the panel says so at the bottom instead of failing silently.
 
 Each turn also shows **which model it used**, right of the turn number (`v4-pro`, `v4-flash`, …; only the `deepseek-` prefix is trimmed, a turn that mixed models lists them side by side, and hovering reveals the full ids).

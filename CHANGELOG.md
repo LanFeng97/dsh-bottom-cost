@@ -3,6 +3,14 @@
 本插件的所有显著变更。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)；
 投影状态的形状变化会体现为 `stateVersion` 递增（旧检查点会自动作废并重放，不需要你手工清理）。
 
+## [0.6.2] - 2026-11-28
+
+### 修复
+
+- **展开面板不再随对话上滚**：0.6.1 用 CSS 锚点（`anchor-name` / `position-anchor` + `anchor()`）让面板实时跟随胶囊，而对话滚动时胶囊本身会跟着内容上移，于是面板被一起拖着走（用户实测：对话进行中点开面板，上滚时面板跟着上移）。现在改成**打开那一刻量一次**胶囊的视口矩形，把 `left` + `bottom`（上方不够高时改用 `top` 翻到下方）与 `maxHeight` 写成行内样式钉住；只监听窗口 resize，**不监听滚动**。
+  - 夹取与翻面逻辑抽成纯函数 `placePanel()`，6 条断言覆盖：贴上方、左右夹取、上方不够翻到下方、`maxHeight` 随空间收缩。
+  - 一并删掉旧的 CSS 锚点那一套（`position-anchor`、两段 `@position-try`、胶囊上的 `anchor-name`）：改完后它们就是死代码。
+
 ## [0.6.1] - 2026-11-15
 
 ### 修复
@@ -140,6 +148,8 @@
   每次调用按**发生时刻**的档位计费。
 - 非 DeepSeek 官方路由一律「未计价」并统计次数，不假装是 0 元。
 
+[0.6.2]: https://github.com/LanFeng97/dsh-bottom-cost/releases/tag/v0.6.2
+[0.6.1]: https://github.com/LanFeng97/dsh-bottom-cost/releases/tag/v0.6.1
 [0.6.0]: https://github.com/LanFeng97/dsh-bottom-cost/releases/tag/v0.6.0
 [0.5.2]: https://github.com/LanFeng97/dsh-bottom-cost/releases/tag/v0.5.2
 [0.5.1]: https://github.com/LanFeng97/dsh-bottom-cost/releases/tag/v0.5.1

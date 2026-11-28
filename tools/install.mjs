@@ -131,15 +131,20 @@ if (patch.includes(PACKAGE_NAME)) {
   console.log(`would append loader row to：${patchPath}`)
 } else {
   const block = [
-    '',
     `# ${PACKAGE_NAME}: 输入框正下方统计栏里的会话费用胶囊（命中/未命中费用 + 按轮明细）`,
     '- insert:',
     `    - id: ${ENTRY_ID}`,
     `      name: '${PACKAGE_NAME}'`,
-    '',
   ].join('\n')
-  fs.writeFileSync(patchPath, patch.replace(/\s*$/, '') + '\n' + block)
-  console.log(`已在 patch 追加 loader 行：${patchPath}`)
+  // 官方模板的 patch 用**单独一行 `[]`** 占位表示空数组。若直接往后追加，会得到
+  // `[]` 之后又跟块级 `- insert:`，YAML 非法（install 报 "document separator
+  // is expected"）。所以先把这个占位行替换成真正的条目，只有在没有占位时才追加。
+  const placeholder = /^[ \t]*\[\][ \t]*$/m
+  const next = placeholder.test(patch)
+    ? patch.replace(placeholder, block)
+    : patch.replace(/\s*$/, '') + '\n\n' + block + '\n'
+  fs.writeFileSync(patchPath, next)
+  console.log(`已在 patch ${placeholder.test(patch) ? '替换空数组占位' : '追加 loader 行'}：${patchPath}`)
 }
 
 // ---- 3. 收尾 --------------------------------------------------------------

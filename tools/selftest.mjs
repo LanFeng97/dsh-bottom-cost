@@ -16,6 +16,7 @@ import path from 'node:path'
 import { deepseekPeriodAt, isDeepSeekProviderRoute, priceRowKeyFor, spendFor } from '../lib/pricing.js'
 import { BUILTIN_PRICE_BOOK, describePriceChanges, parseOfficialPricingPage, validatePriceBook } from '../lib/pricebook.js'
 import { MAX_RETAINED_TURNS, applyEvent, initState, viewOf } from '../lib/fold.js'
+import { STRIP_MAX_CHARS, STRIP_ID, formatCny } from '../lib/index.js'
 import { sessionCostStateSchema, sessionCostViewSchema } from '../lib/projection.js'
 
 /** 断言计数与失败收集。 */
@@ -339,6 +340,17 @@ check('中英文案键集合一致', JSON.stringify(zhKeys) === JSON.stringify(e
 const usedKeys = [...new Set([...clientSource.matchAll(/\bt\('([a-zA-Z.]+)'/g)].map((match) => match[1]))].sort()
 const missingKeys = usedKeys.filter((key) => !zhKeys.includes(key))
 check('代码里用到的每个文案键都在词典里', missingKeys.length === 0, missingKeys)
+
+// ---------------------------------------------------------------- dsh-go 横条
+
+const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+const stripIds = (manifest.dshGo?.contributes?.['composer.strip'] ?? []).map((item) => item.id)
+// 清单与宿主代码必须用同一个 id：不一致时 App 那边永远收不到数据，而且不会报错。
+check('dsh-go 清单声明了唯一的 composer.strip', stripIds.length === 1, stripIds)
+check('清单的 strip id 与宿主代码一致', stripIds[0] === STRIP_ID, [stripIds[0], STRIP_ID])
+// 24 字符是 dsh-go 的硬上限，超了会被对方截断；这里验最长的常见形态（总额 · 最近一轮）。
+const longestStrip = `${formatCny(12345.67)} · ${formatCny(12345.67)}`
+check('strip 文案不超过 dsh-go 的 24 字符上限', STRIP_MAX_CHARS === 24 && longestStrip.length <= STRIP_MAX_CHARS, longestStrip)
 
 // ---------------------------------------------------------------- 结果
 

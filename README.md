@@ -214,6 +214,16 @@ npm run test:schema   # node tools/schema-check.mjs — schema ↔ state ↔ vie
 
 `test:schema` is a different kind of check: it imports the copy that is **actually installed in the profile** and drives state → view → schema through it, so it catches both "the installed files can load" and "`viewOf()` and the view schema still agree field-for-field". That second seam broke once in development; it has its own guard now.
 
+## On the phone (dsh-go)
+
+[dsh-go](https://github.com/ccch1mneyyy/dsh-go) is the phone app for DSH — a **native Flutter UI**, not this web frontend, so the chip never renders inside it. dsh-go has its own native plugin protocol (the host-side `dsh-go-bridge` service, `dshGo`), and this plugin declares one **`composer.strip`** contribution in `package.json`:
+
+- on the phone it becomes **one horizontal pill above the composer**, with the same numbers as the desktop chip: `this conversation's total · the latest turn` (e.g. `¥12.662 · ¥0.288`);
+- the money is computed **on the host** from the active price book, through the same `lib/pricing.js` the browser uses, so the two surfaces cannot disagree;
+- it refreshes on session events (once per finished model call): no polling, no network, no files.
+
+**Nothing changes for DSH itself**: the code lives inside `ctx.inject(['dshGo'], …)`, so when the host has no `dshGo` service the callback never runs — the desktop and web load path, service dependencies and behaviour stay exactly as before. A self-test check keeps the manifest's strip id and the code constant equal, because that kind of mismatch fails **silently** on the app side (the strip simply never appears).
+
 ## Compatibility
 
 - DSH **≥ 0.2.2-rc.1** (panel placement is CSS-anchored from 0.2.2 on; built and verified against 0.2.2-rc.3). Stay on `0.6.0` with older DSH releases — that version uses `useAnchoredPosition`, which 0.2.2-alpha.2 removed, so the whole chip fails to render on 0.2.2.

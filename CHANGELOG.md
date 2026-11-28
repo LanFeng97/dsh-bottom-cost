@@ -3,6 +3,15 @@
 本插件的所有显著变更。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)；
 投影状态的形状变化会体现为 `stateVersion` 递增（旧检查点会自动作废并重放，不需要你手工清理）。
 
+## [0.6.3] - 2026-11-28
+
+### 新增
+
+- **dsh-go（手机 App）支持**：dsh-go 是 Flutter 原生界面，本插件的 Web 胶囊在它里面根本不渲染。现在按它的原生插件协议，在 `package.json` 的 `dshGo.contributes` 里声明了一条 **`composer.strip`**；宿主装了 `dsh-go-bridge` 时，手机上会在**输入框上方**显示一条同款横向胶囊，内容是 `本对话总费用 · 最近一轮`（如 `¥12.662 · ¥0.288`）。
+  - 金额在**宿主**用生效中的价目书算，与浏览器共用 `lib/pricing.js`，所以手机与电脑不会给出不同的数；数据由 `session/event` 驱动（一次模型调用结束后推一次），不轮询、不联网、不写文件。
+  - **对 DSH 零影响**：整段写在 `ctx.inject(['dshGo'], …)` 里，宿主没有该服务时回调**不执行**；`inject` 声明（`webServer` / `sessionProjections`）与加载路径一字未改。
+  - 自测新增 3 条：清单里的 strip id 唯一、清单 id 与宿主代码常量一致（不一致在 App 侧是**静默失败**）、横条文案不超 dsh-go 的 24 字符上限。
+
 ## [0.6.2] - 2026-11-28
 
 ### 修复
@@ -148,6 +157,7 @@
   每次调用按**发生时刻**的档位计费。
 - 非 DeepSeek 官方路由一律「未计价」并统计次数，不假装是 0 元。
 
+[0.6.3]: https://github.com/LanFeng97/dsh-bottom-cost/releases/tag/v0.6.3
 [0.6.2]: https://github.com/LanFeng97/dsh-bottom-cost/releases/tag/v0.6.2
 [0.6.1]: https://github.com/LanFeng97/dsh-bottom-cost/releases/tag/v0.6.1
 [0.6.0]: https://github.com/LanFeng97/dsh-bottom-cost/releases/tag/v0.6.0

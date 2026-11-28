@@ -215,6 +215,16 @@ npm run test:schema   # node tools/schema-check.mjs —— schema ↔ 状态 ↔
 
 `test:schema` 是另一种检查：它导入**profile 里实际装着的那份副本**，把 状态 → 视图 → schema 整条走一遍，因此同时验证「装上的文件能加载」与「`viewOf()` 与视图 schema 仍逐字段一致」。后者在开发中真的挂过一次，现在有专门的守卫。
 
+## 手机上（dsh-go）
+
+[dsh-go](https://github.com/ccch1mneyyy/dsh-go) 是手机端的 DSH App——**Flutter 原生界面**，跑的不是这套 Web 前端，所以本插件的胶囊**不会**在那里面渲染。dsh-go 另有一套原生插件协议（宿主里的 `dsh-go-bridge` 提供 `dshGo` 服务），本插件已在 `package.json` 的 `dshGo.contributes` 里声明了一条 **`composer.strip`**：
+
+- 手机上表现为**输入框上方一条横向胶囊**，内容与电脑上的胶囊同一口径：`本对话总费用 · 最近一轮`（例如 `¥12.662 · ¥0.288`）；
+- 金额**在宿主算**（用生效中的价目书），与浏览器共用 `lib/pricing.js`，所以两边不会打出不同的数；
+- 数据随会话事件刷新（一次模型调用结束后推一次），不轮询、不联网、不写文件。
+
+**对 DSH 零影响**：这段代码写在 `ctx.inject(['dshGo'], …)` 里，宿主没有 `dshGo` 服务时**回调根本不执行**——桌面端与 web 的加载路径、依赖声明、行为全部与之前一致。自测里有一条专门盯着"清单里的 strip id 与代码常量必须一致"，因为这类不一致在 App 侧是**静默失败**（永远不显示）。
+
 ## 兼容性
 
 - DSH **≥ 0.2.2-rc.1**（0.2.2 起的面板定位改为 CSS 锚点；开发与验证均在 0.2.2-rc.3 上完成）。更旧的 DSH 请留在 `0.6.0`——那一版用的是 0.2.2-alpha.2 已移除的 `useAnchoredPosition`，在 0.2.2 上会整颗胶囊渲染失败。

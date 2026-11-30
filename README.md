@@ -4,7 +4,19 @@
 
 A **session cost** chip for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): it sits in the same row as the built-in stats pills under the composer and answers "what has this conversation cost" and "what did the last turn cost" at a glance, splitting the spend into **cache-hit** and **cache-miss** parts.
 
-![The cost chip in the composer stats row, and its expanded panel](docs/session-cost-panel.png)
+## Screenshots
+
+**The chip, in the composer stats row** — the same row as the built-in stats pills: this conversation's total on the left, the last turn on the right:
+
+![Preview: the cost chip sitting in the composer stats row](https://raw.githubusercontent.com/LanFeng97/dsh-bottom-cost/main/docs/screenshots/composer-chip.png)
+
+**Turns broken down** — open the chip and every turn lists its own spend, split into cache-hit and cache-miss, labelled with the model that produced it:
+
+![Preview: turns broken down in the expanded cost panel](https://raw.githubusercontent.com/LanFeng97/dsh-bottom-cost/main/docs/screenshots/turn-costs-preview.png)
+
+**The whole strip** — the panel and the chip beside the harness's own token counts:
+
+![Preview: the whole stats strip with the chip and its panel](https://raw.githubusercontent.com/LanFeng97/dsh-bottom-cost/main/docs/session-cost-panel.png)
 
 ## Install
 

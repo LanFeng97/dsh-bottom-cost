@@ -4,7 +4,19 @@
 
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 加一颗**会话费用**胶囊：它坐在输入框正下方那条统计栏里，和内置的统计胶囊同一行，一眼回答「这段对话花了多少钱」与「最近一轮花了多少钱」，并把费用拆成**命中缓存**与**未命中**两笔。
 
-![输入框下方统计栏里的费用胶囊，以及展开后的面板](docs/session-cost-panel.png)
+## 截图
+
+**统计栏里的费用胶囊** —— 和内置统计胶囊同一行：左边是这段对话的总额，右边是最近一轮：
+
+![预览：输入框下方统计栏里的费用胶囊](https://raw.githubusercontent.com/LanFeng97/dsh-bottom-cost/main/docs/screenshots/composer-chip.png)
+
+**逐轮拆分** —— 点开胶囊，每一轮列出自己的花费，按命中/未命中拆开，并标出该轮所用的模型：
+
+![预览：展开面板里的逐轮花费](https://raw.githubusercontent.com/LanFeng97/dsh-bottom-cost/main/docs/screenshots/turn-costs-preview.png)
+
+**整条统计栏** —— 面板与胶囊挨着 harness 自带的 token 计数：
+
+![预览：面板与胶囊在整条统计栏里的样子](https://raw.githubusercontent.com/LanFeng97/dsh-bottom-cost/main/docs/session-cost-panel.png)
 
 ## 安装
 

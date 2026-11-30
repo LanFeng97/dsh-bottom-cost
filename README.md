@@ -134,7 +134,7 @@ total spend             spend
 
 It is about the **price list used for pricing**, not about re-counting your conversation. Clicking it makes the host fetch the **official Chinese price page**, parse its 12 unit prices and validate every one, then **show you the diff first** (which line changed, from what to what) — nothing is applied until you click **采用 (Apply)**. That extra step exists because DeepSeek publishes **no machine-readable price API**, only a human-facing docs page, so parsing it can fail; a bad parse applied silently would corrupt every number you look at.
 
-The panel's second line — `价目：官方页 · 10/13 02:17` — tells you **which price list is active and when it was fetched**. If it says `价目：内置表`, no fetch has happened yet and the built-in table shipped with the plugin is in use.
+The panel's second line — `价目：官方页 · 10/13 02:17` — tells you **which price list is active and when it was fetched**. If it says `价目：内置表`, no fetch has happened yet and the built-in table shipped with the plugin is in use. The **right end of that same line is `余额 ¥59.11`**: the App account wallet (recharge plus bonus wallets, CNY preferred), queried **only when you open the panel** and cached 60s on the host. When there is no such number (web build, signed out, platform query failed) the item is not rendered at all — no empty shell, no placeholder.
 
 **Do you need to click it often?** No. Once when the official prices change. After you apply, **the whole conversation is instantly re-priced** (money is computed in the browser from the active price list; history stores only token facts), so you never end up with two generations of prices mixed into one ledger.
 
@@ -154,7 +154,7 @@ Scope is the **current conversation's own turns**. A subagent is a different ses
 
 ### It is an estimate, not a bill
 
-Prices are estimated from token counts and the published tariff. The plugin never reads your balance, never touches credentials, and cannot see what DeepSeek actually deducted.
+Prices are estimated from token counts and the published tariff. The plugin never touches credentials and cannot see what DeepSeek actually deducted. The **balance** shown in the panel is the platform wallet balance handed over by the **host's account service** (queried once when you open the panel, cached 60s on the host) so you can tell how much runway is left — **it plays no part in any pricing**.
 
 ### `deepseek-v4-pro` is priced on its own official row
 
@@ -174,10 +174,11 @@ The price list is stored in `<DSH_HOME>/dsh-bottom-cost/pricebook.json` (atomic 
 
 ### Capability boundary
 
-- **One outbound request**, to the public docs page above, **only when you click 刷新**. Nothing else ever leaves the machine.
+- **Two outbound requests, both only when you trigger them**: (1) the public docs page above, only when you click 刷新; (2) one wallet-balance query through the host's account service, only when you **open the panel** (cached 60s on the host). Nothing else ever leaves the machine.
 - **One file written**: `<DSH_HOME>/dsh-bottom-cost/pricebook.json`.
-- The three price routes are **loopback + same-origin fenced** (the same guard sibling DSH plugins use).
-- The host half reads no credentials, writes no session data, and runs no timers.
+- All four routes (three for prices, one for the balance) are **loopback + same-origin fenced** (the same guard sibling DSH plugins use).
+- The host half **reads no credentials**: the balance comes from the host's own `deepseekAccount` service, and this plugin neither holds nor forwards any token; it writes no session data and runs no timers.
+- The balance is a **soft dependency**: with no such service (web build, signed out, account package absent) or when the platform query fails, nothing is shown at all — the cost figures and the price table are unaffected.
 - The **Turn N** headings read-only drive the built-in turn navigation: they read the tick buttons' `aria-label` (which carries the turn number) and `aria-current`, and invoke the tick's own click. If the rail is unavailable it falls back to the `data-chat-turn` anchors on transcript rows. The plugin injects no nodes, changes no layout, and hardcodes no build-hashed class names — but if those semantic attributes ever change, jumping breaks and the panel reports the failure instead of failing silently.
 
 ### Why the shape validation is hand-rolled
@@ -211,13 +212,14 @@ The host registers a **session projection unit** (`sessionCost`) and the browser
 | `lib/pricebook.js` | Pure price book: built-in table, strict validation, official-page parser. Zero dependencies. |
 | `lib/projection.js` | Thin adapter: the shape schemas + the client view. |
 | `lib/pricebook-store.js` | Fetch, stage a candidate, apply, persist. |
+| `lib/account.js` | Pure balance shaping: merge wallets, ask the host's account service, degrade to "no number". Zero dependencies. |
 | `lib/routes.js`, `lib/guard.js` | Loopback-fenced HTTP translation. |
 | `lib/client.js` | The chip and the panel; computes money from facts × the active book. |
 
 ## Tests
 
 ```sh
-npm test              # node tools/selftest.mjs — 66 checks, no network
+npm test              # node tools/selftest.mjs — pure-logic checks, no network
 npm run test:live     # node tools/live-check.mjs — fetch the real page, parse, persist, read back
 npm run test:schema   # node tools/schema-check.mjs — schema ↔ state ↔ view consistency, from the installed copy
 ```

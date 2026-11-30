@@ -17,6 +17,7 @@ import { deepseekPeriodAt, isDeepSeekProviderRoute, priceRowKeyFor, spendFor } f
 import { BUILTIN_PRICE_BOOK, describePriceChanges, parseOfficialPricingPage, validatePriceBook } from '../lib/pricebook.js'
 import { MAX_RETAINED_TURNS, applyEvent, initState, viewOf } from '../lib/fold.js'
 import { STRIP_MAX_CHARS, STRIP_ID, formatCny } from '../lib/index.js'
+import { CLIENT_VERSION, mergeWallets, probeBalance } from '../lib/account.js'
 import { sessionCostStateSchema, sessionCostViewSchema } from '../lib/projection.js'
 
 /** 断言计数与失败收集。 */
@@ -351,6 +352,62 @@ check('清单的 strip id 与宿主代码一致', stripIds[0] === STRIP_ID, [str
 // 24 字符是 dsh-go 的硬上限，超了会被对方截断；这里验最长的常见形态（总额 · 最近一轮）。
 const longestStrip = `${formatCny(12345.67)} · ${formatCny(12345.67)}`
 check('strip 文案不超过 dsh-go 的 24 字符上限', STRIP_MAX_CHARS === 24 && longestStrip.length <= STRIP_MAX_CHARS, longestStrip)
+
+// ---------------------------------------------------------------- 账户余额
+//
+// 全部用假的账户服务对象，所以这些用例不联网、不碰任何凭据。
+
+const cnyOnly = mergeWallets([{ currency: 'CNY', balance: '50.00' }], [{ currency: 'CNY', balance: '9.11' }])
+check('余额合并：优先 CNY，充值钱包与赠送钱包相加', JSON.stringify(cnyOnly) === JSON.stringify({ currency: 'CNY', total: '59.11' }), cnyOnly)
+
+const usdOnly = mergeWallets([{ currency: 'USD', balance: '1.5' }], [])
+check('余额合并：没有 CNY 时才退回 USD', JSON.stringify(usdOnly) === JSON.stringify({ currency: 'USD', total: '1.50' }), usdOnly)
+
+check('余额合并：没有钱包时返回 undefined', mergeWallets([], []) === undefined)
+check('余额合并：非法金额不计入', mergeWallets([{ currency: 'CNY', balance: 'abc' }], []) === undefined)
+
+const noService = await probeBalance(undefined)
+check('余额：没有账户服务时降级为不可用',
+  noService.ok === true && noService.available === false && noService.reason === 'no-service', noService)
+
+const signedOut = await probeBalance({ getState: async () => ({ status: 'signed-out' }) })
+check('余额：未登录时不查余额、也不报错',
+  signedOut.available === false && signedOut.reason === 'signed-out', signedOut)
+
+const ready = await probeBalance({
+  getState: async () => ({ status: 'credential-stored', links: { topUpUrl: 'https://example.test/top_up' } }),
+  getBalance: async () => ({
+    status: 'ready',
+    value: [{ currency: 'CNY', balance: '50.00' }],
+    bonusWallets: [{ currency: 'CNY', balance: '9.11' }],
+  }),
+})
+check('余额：已登录时合并出总额并带充值链接',
+  ready.available === true && ready.currency === 'CNY' && ready.total === '59.11'
+    && ready.topUpUrl === 'https://example.test/top_up', ready)
+
+const failedProbe = await probeBalance({
+  getState: async () => ({ status: 'credential-stored' }),
+  getBalance: async () => ({ status: 'failed' }),
+})
+check('余额：平台查询失败时降级为不可用', failedProbe.available === false && failedProbe.reason === 'failed', failedProbe)
+
+const nullProbe = await probeBalance({
+  getState: async () => ({ status: 'credential-stored' }),
+  getBalance: async () => null,
+})
+check('余额：查询返回 null（中途登出）按未登录处理',
+  nullProbe.available === false && nullProbe.reason === 'signed-out', nullProbe)
+
+const throwingProbe = await probeBalance({
+  getState: async () => ({ status: 'credential-stored' }),
+  getBalance: async () => { throw new Error('boom') },
+})
+check('余额：查询抛错时不冒泡，降级为不可用',
+  throwingProbe.ok === true && throwingProbe.available === false, throwingProbe)
+
+// 传给账户服务的客户端版本要跟 package.json 一致，否则上游收到的标识会悄悄漂。
+check('余额请求的客户端版本与 package.json 一致', CLIENT_VERSION === manifest.version, [CLIENT_VERSION, manifest.version])
 
 // ---------------------------------------------------------------- 结果
 
